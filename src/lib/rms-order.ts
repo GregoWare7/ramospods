@@ -23,6 +23,22 @@ export interface CheckoutData {
   pagamento: PaymentMethod;
   troco?: string;
   observacoes?: string;
+  localizacao?: DeliveryLocation;
+}
+
+export interface DeliveryLocation {
+  lat: number;
+  lng: number;
+}
+
+export function isValidDeliveryLocation(location: DeliveryLocation): boolean {
+  return Number.isFinite(location.lat) && Number.isFinite(location.lng)
+    && Math.abs(location.lat) <= 90 && Math.abs(location.lng) <= 180;
+}
+
+export function deliveryMapUrl(location: DeliveryLocation): string {
+  if (!isValidDeliveryLocation(location)) throw new Error("Localização inválida");
+  return `https://www.google.com/maps?q=${location.lat.toFixed(6)},${location.lng.toFixed(6)}`;
 }
 
 export function formatBRL(value: number): string {
@@ -74,25 +90,31 @@ export function isStoreOpen(now: Date = new Date()): boolean {
 }
 
 export function buildWhatsAppOrderMessage(items: CartItem[], checkout: CheckoutData): string {
-  const { subtotal, total } = calculateCartTotals(items);
+  const { itemCount, subtotal, total } = calculateCartTotals(items);
   const lines: string[] = [
-    "*NOVO PEDIDO — RMS SMOKE*",
+    "🛍️ *NOVO PEDIDO — RMS SMOKE*",
+    "━━━━━━━━━━━━━━━━━━━━",
     "",
-    "*Itens do pedido:*",
+    `📦 *Itens do pedido (${itemCount}):*`,
   ];
 
   for (const item of items) {
     const saborParte = item.saborNome ? ` — Sabor: ${item.saborNome}` : "";
     const lineTotal = formatBRL(item.precoUnitario * item.quantidade);
     lines.push(`• ${item.quantidade}x ${item.nome}${saborParte} (${lineTotal})`);
+    lines.push(`  ${formatBRL(item.precoUnitario)} cada`);
   }
 
   lines.push("");
   lines.push(`*Subtotal:* ${formatBRL(subtotal)}`);
   lines.push(`*Total:* ${formatBRL(total)} (+ frete a combinar)`);
   lines.push("");
+  lines.push("📍 *Dados para entrega*");
   lines.push(`*Cliente:* ${checkout.nome.trim()}`);
   lines.push(`*Endereço:* ${checkout.endereco.trim()}`);
+  if (checkout.localizacao && isValidDeliveryLocation(checkout.localizacao)) {
+    lines.push(`*Localização no mapa:* ${deliveryMapUrl(checkout.localizacao)}`);
+  }
   lines.push(`*Pagamento:* ${checkout.pagamento}`);
 
   if (checkout.pagamento === "Dinheiro" && checkout.troco?.trim()) {
@@ -105,6 +127,7 @@ export function buildWhatsAppOrderMessage(items: CartItem[], checkout: CheckoutD
 
   lines.push("");
   lines.push("_Frete a combinar na conversa._");
+  lines.push("_Aguardo a confirmação de disponibilidade, frete e prazo de entrega. Obrigado!_ 🌟");
 
   return lines.join("\n");
 }

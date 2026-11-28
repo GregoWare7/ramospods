@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep checkout map loading browser-only with the native Google Maps callback; customer location selection must not require login or server geocoding.
+- Build manually sent WhatsApp orders in the shared order utility, including the optional customer-selected map point; delivery fees remain separate from product totals.

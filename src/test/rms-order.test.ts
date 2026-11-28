@@ -3,6 +3,8 @@ import {
   buildWhatsAppOrderMessage,
   buildWhatsAppUrl,
   calculateCartTotals,
+  deliveryMapUrl,
+  isValidDeliveryLocation,
   isStoreOpen,
   type CartItem,
 } from "../lib/rms-order";
@@ -31,6 +33,24 @@ const sampleItems: CartItem[] = [
 ];
 
 describe("RMS Smoke order calculations & WhatsApp message", () => {
+  it("envia o ponto de entrega junto dos dados do cliente e do valor calculado", () => {
+    const localizacao = { lat: -15.601, lng: -56.097 };
+    const checkout = { nome: "Ana", endereco: "Rua das Flores, 12, Centro", pagamento: "Pix" as const, localizacao };
+    const url = new URL(buildWhatsAppUrl(sampleItems, checkout));
+    const message = url.searchParams.get("text");
+    expect(deliveryMapUrl(localizacao)).toBe("https://www.google.com/maps?q=-15.601000,-56.097000");
+    expect(message).toContain(deliveryMapUrl(localizacao));
+    expect(message).toContain(checkout.nome);
+    expect(message).toContain(checkout.endereco);
+    expect(calculateCartTotals(sampleItems).total).toBe(465.5);
+  });
+
+  it("não gera link de entrega com coordenadas inválidas", () => {
+    expect(isValidDeliveryLocation({ lat: 91, lng: 0 })).toBe(false);
+    expect(isValidDeliveryLocation({ lat: 0, lng: NaN })).toBe(false);
+    expect(() => deliveryMapUrl({ lat: Infinity, lng: 0 })).toThrow();
+  });
+
   it("calcula quantidade de itens, subtotal e total corretamente", () => {
     const totals = calculateCartTotals(sampleItems);
     expect(totals.itemCount).toBe(3);

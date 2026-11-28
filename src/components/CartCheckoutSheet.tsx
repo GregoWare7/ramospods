@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { Minus, Plus, Send, ShoppingBag, Trash2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DeliveryMap } from "@/components/DeliveryMap";
 import {
   buildWhatsAppUrl,
   calculateCartTotals,
   formatBRL,
   type CartItem,
   type PaymentMethod,
+  type DeliveryLocation,
 } from "@/lib/rms-order";
 
 interface CartCheckoutSheetProps {
@@ -31,6 +34,7 @@ export function CartCheckoutSheet({
   const [troco, setTroco] = useState("");
   const [observacoes, setObservacoes] = useState("");
   const [erro, setErro] = useState("");
+  const [localizacao, setLocalizacao] = useState<DeliveryLocation | null>(null);
 
   const { subtotal, total } = calculateCartTotals(items);
 
@@ -46,11 +50,12 @@ export function CartCheckoutSheet({
       nome,
       endereco,
       pagamento,
+      ...(localizacao ? { localizacao } : {}),
       ...(pagamento === "Dinheiro" && troco.trim() ? { troco: troco.trim() } : {}),
       ...(observacoes.trim() ? { observacoes: observacoes.trim() } : {}),
     };
     const url = buildWhatsAppUrl(items, checkoutPayload);
-    window.open(url, "_blank", "noopener,noreferrer");
+    window.location.assign(url);
   }
 
   return (
@@ -70,14 +75,15 @@ export function CartCheckoutSheet({
               Seu Pedido
             </h2>
           </div>
-          <button
+          <Button
             type="button"
             onClick={onClose}
             aria-label="Fechar carrinho"
+            variant="ghost" size="icon"
             className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground hover:bg-muted"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
@@ -94,13 +100,14 @@ export function CartCheckoutSheet({
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Itens selecionados
                   </span>
-                  <button
+                  <Button
                     type="button"
                     onClick={onClear}
+                    variant="ghost" size="sm"
                     className="text-xs font-medium text-destructive hover:underline"
                   >
                     Limpar carrinho
-                  </button>
+                  </Button>
                 </div>
 
                 {items.map((item) => (
@@ -120,32 +127,35 @@ export function CartCheckoutSheet({
 
                     <div className="flex items-center gap-1.5">
                       <div className="flex items-center rounded-xl border border-border bg-card">
-                        <button
+                        <Button
                           type="button"
                           onClick={() => onUpdateQty(item.key, -1)}
                           aria-label="Diminuir"
-                          className="flex h-8 w-7 items-center justify-center text-foreground"
+                          variant="ghost" size="icon"
+                            className="flex h-8 w-7 items-center justify-center p-0 text-foreground"
                         >
                           <Minus className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                         <span className="w-6 text-center text-xs font-bold">{item.quantidade}</span>
-                        <button
+                        <Button
                           type="button"
                           onClick={() => onUpdateQty(item.key, 1)}
                           aria-label="Aumentar"
-                          className="flex h-8 w-7 items-center justify-center text-foreground"
+                          variant="ghost" size="icon"
+                            className="flex h-8 w-7 items-center justify-center p-0 text-foreground"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                       </div>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => onRemove(item.key)}
                         aria-label="Remover item"
+                        variant="ghost" size="icon"
                         className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -161,7 +171,7 @@ export function CartCheckoutSheet({
                   <span className="font-medium text-primary">A combinar no WhatsApp</span>
                 </div>
                 <div className="mt-2 flex justify-between border-t border-border pt-2 text-base font-bold text-foreground">
-                  <span>Total</span>
+                  <span>Total dos produtos</span>
                   <span>{formatBRL(total)}</span>
                 </div>
               </div>
@@ -175,6 +185,8 @@ export function CartCheckoutSheet({
                   type="text"
                   required
                   value={nome}
+                  aria-label="Seu nome"
+                  autoComplete="name"
                   onChange={(e) => setNome(e.target.value)}
                   placeholder="Seu nome"
                   className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm text-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
@@ -184,10 +196,14 @@ export function CartCheckoutSheet({
                   type="text"
                   required
                   value={endereco}
+                  aria-label="Endereço completo"
+                  autoComplete="street-address"
                   onChange={(e) => setEndereco(e.target.value)}
                   placeholder="Endereço completo e bairro (Cuiabá)"
                   className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm text-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
+
+                <DeliveryMap value={localizacao} onChange={setLocalizacao} />
 
                 <div>
                   <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
@@ -195,18 +211,19 @@ export function CartCheckoutSheet({
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {PAYMENT_OPTIONS.map((option) => (
-                      <button
+                      <Button
                         key={option}
                         type="button"
                         onClick={() => setPagamento(option)}
-                        className={`rounded-2xl border px-2 py-2.5 text-xs font-semibold transition-all ${
+                        variant="outline" aria-pressed={pagamento === option}
+                        className={`h-auto whitespace-normal rounded-2xl border px-2 py-2.5 text-xs font-semibold transition-all ${
                           pagamento === option
                             ? "border-primary bg-secondary text-primary ring-2 ring-primary/20"
                             : "border-border bg-background text-foreground hover:border-primary/40"
                         }`}
                       >
                         {option}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -237,14 +254,14 @@ export function CartCheckoutSheet({
 
         {items.length > 0 && (
           <div className="border-t border-border bg-card p-4">
-            <button
+            <Button
               type="submit"
               form="rms-checkout-form"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl rms-gradient-bg px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-lg transition-opacity hover:opacity-95"
+              className="flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-2xl rms-gradient-bg px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-lg transition-opacity hover:opacity-95"
             >
               <Send className="h-4 w-4" />
-              Finalizar pedido no WhatsApp • {formatBRL(total)}
-            </button>
+              Enviar no WhatsApp • {formatBRL(total)}
+            </Button>
           </div>
         )}
       </div>
