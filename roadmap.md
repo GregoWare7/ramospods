@@ -1,6 +1,6 @@
 # Entrega
 - [x] Adicionar as dez fotos correspondentes recuperadas do FB Pods publicado.
-- [ ] Completar fotos dos outros modelos e destilados: aguardando a pasta ZIP do usuário; não há correspondentes na referência acessível.
+- [x] Buscar e adicionar fotos dos cinco pods restantes e dos dezenove destilados na web, preservando as dez fotos anteriores.
 - [x] Selecionar localização do celular e implementar seleção por clique ou marcador móvel no Google Maps.
 - [x] Completar mensagem de pedido com itens, valores e dados do cliente.
 - [x] Verificar pedido com produtos reais, sabor, quantidade, GPS, endereço, troco e observações no celular; seis testes aprovados.
