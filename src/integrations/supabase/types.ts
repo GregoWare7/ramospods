@@ -14,6 +14,259 @@ export type Database = {
   }
   public: {
     Tables: {
+      customers: {
+        Row: {
+          asaas_customer_id: string | null
+          cpf: string
+          created_at: string
+          email: string | null
+          id: string
+          nome: string
+          telefone: string | null
+          updated_at: string
+        }
+        Insert: {
+          asaas_customer_id?: string | null
+          cpf: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          asaas_customer_id?: string | null
+          cpf?: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome?: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      delivery_regions: {
+        Row: {
+          ativo: boolean
+          bairros: string[]
+          cep_fim: string | null
+          cep_inicio: string | null
+          created_at: string
+          frete_gratis_acima: number | null
+          id: string
+          nome: string
+          ordem: number
+          prazo: string
+          taxa: number
+        }
+        Insert: {
+          ativo?: boolean
+          bairros?: string[]
+          cep_fim?: string | null
+          cep_inicio?: string | null
+          created_at?: string
+          frete_gratis_acima?: number | null
+          id?: string
+          nome: string
+          ordem?: number
+          prazo?: string
+          taxa?: number
+        }
+        Update: {
+          ativo?: boolean
+          bairros?: string[]
+          cep_fim?: string | null
+          cep_inicio?: string | null
+          created_at?: string
+          frete_gratis_acima?: number | null
+          id?: string
+          nome?: string
+          ordem?: number
+          prazo?: string
+          taxa?: number
+        }
+        Relationships: []
+      }
+      order_items: {
+        Row: {
+          id: string
+          nome: string
+          order_id: string
+          preco_unitario: number
+          produto_id: string | null
+          quantidade: number
+          sabor_id: string | null
+          sabor_nome: string | null
+        }
+        Insert: {
+          id?: string
+          nome: string
+          order_id: string
+          preco_unitario: number
+          produto_id?: string | null
+          quantidade: number
+          sabor_id?: string | null
+          sabor_nome?: string | null
+        }
+        Update: {
+          id?: string
+          nome?: string
+          order_id?: string
+          preco_unitario?: number
+          produto_id?: string | null
+          quantidade?: number
+          sabor_id?: string | null
+          sabor_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          asaas_payment_id: string | null
+          asaas_status: string | null
+          bairro: string | null
+          cep: string | null
+          created_at: string
+          customer_id: string | null
+          endereco: string | null
+          forma_pagamento: string
+          frete: number
+          fulfillment_status: string
+          id: string
+          invoice_url: string | null
+          last_checked_at: string | null
+          lat: number | null
+          lng: number | null
+          numero: number
+          observacoes: string | null
+          paid_at: string | null
+          prazo: string | null
+          public_token: string
+          region_id: string | null
+          region_nome: string | null
+          status: string
+          subtotal: number
+          tipo_entrega: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          asaas_payment_id?: string | null
+          asaas_status?: string | null
+          bairro?: string | null
+          cep?: string | null
+          created_at?: string
+          customer_id?: string | null
+          endereco?: string | null
+          forma_pagamento: string
+          frete?: number
+          fulfillment_status?: string
+          id?: string
+          invoice_url?: string | null
+          last_checked_at?: string | null
+          lat?: number | null
+          lng?: number | null
+          numero?: number
+          observacoes?: string | null
+          paid_at?: string | null
+          prazo?: string | null
+          public_token?: string
+          region_id?: string | null
+          region_nome?: string | null
+          status?: string
+          subtotal: number
+          tipo_entrega: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          asaas_payment_id?: string | null
+          asaas_status?: string | null
+          bairro?: string | null
+          cep?: string | null
+          created_at?: string
+          customer_id?: string | null
+          endereco?: string | null
+          forma_pagamento?: string
+          frete?: number
+          fulfillment_status?: string
+          id?: string
+          invoice_url?: string | null
+          last_checked_at?: string | null
+          lat?: number | null
+          lng?: number | null
+          numero?: number
+          observacoes?: string | null
+          paid_at?: string | null
+          prazo?: string | null
+          public_token?: string
+          region_id?: string | null
+          region_nome?: string | null
+          status?: string
+          subtotal?: number
+          tipo_entrega?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_events: {
+        Row: {
+          created_at: string
+          event: string
+          id: string
+          order_id: string | null
+          payment_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event: string
+          id: string
+          order_id?: string | null
+          payment_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          id?: string
+          order_id?: string | null
+          payment_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produtos: {
         Row: {
           categoria: string
@@ -94,6 +347,33 @@ export type Database = {
           },
         ]
       }
+      store_settings: {
+        Row: {
+          endereco_retirada: string
+          frete_gratis_acima: number | null
+          id: number
+          prazo_retirada: string
+          retirada_ativa: boolean
+          updated_at: string
+        }
+        Insert: {
+          endereco_retirada?: string
+          frete_gratis_acima?: number | null
+          id?: number
+          prazo_retirada?: string
+          retirada_ativa?: boolean
+          updated_at?: string
+        }
+        Update: {
+          endereco_retirada?: string
+          frete_gratis_acima?: number | null
+          id?: number
+          prazo_retirada?: string
+          retirada_ativa?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -117,6 +397,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_payment_status: {
+        Args: {
+          _asaas_status: string
+          _event: string
+          _event_id: string
+          _new_status: string
+          _order_id: string
+          _payment_id: string
+        }
+        Returns: boolean
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
