@@ -4,6 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { AdminCustomersWebhookTab } from "@/components/AdminCustomersWebhookTab";
+import { AdminDeliveryTab } from "@/components/AdminDeliveryTab";
+import { AdminOrdersTab } from "@/components/AdminOrdersTab";
 import { fetchCatalogo, type ProdutoComSabores } from "@/lib/catalog";
 import { formatBRL } from "@/lib/rms-order";
 
@@ -30,7 +33,7 @@ function AdminPage() {
   const [password, setPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [tab, setTab] = useState<"pods" | "destilados">("pods");
+  const [tab, setTab] = useState<"pods" | "destilados" | "pedidos" | "entregas" | "clientes">("pods");
   const [editing, setEditing] = useState<ProdutoComSabores | null>(null);
   const [newFlavorName, setNewFlavorName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -121,7 +124,7 @@ function AdminPage() {
     const { error } = await supabase.from("produtos").insert({
       nome: novoNome.trim(),
       marca: novaMarca.trim(),
-      categoria: tab,
+      categoria: tab === "destilados" ? "destilados" : "pods",
       preco: precoNum,
       puffs: novosPuffs.trim() || null,
       imagem_url: novaFoto.trim() || null,
@@ -263,7 +266,7 @@ function AdminPage() {
 
       <main className="mx-auto max-w-5xl px-4 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-2xl bg-secondary p-1">
+          <div className="inline-flex flex-wrap rounded-2xl bg-secondary p-1">
             <button
               type="button"
               onClick={() => setTab("pods")}
@@ -284,19 +287,58 @@ function AdminPage() {
             >
               Destilados
             </button>
+            <button
+              type="button"
+              onClick={() => setTab("pedidos")}
+              className={`rounded-xl px-4 py-2 text-xs font-bold ${
+                tab === "pedidos"
+                  ? "rms-gradient-bg text-primary-foreground"
+                  : "text-muted-foreground"
+              }`}
+            >
+              Pedidos
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("entregas")}
+              className={`rounded-xl px-4 py-2 text-xs font-bold ${
+                tab === "entregas"
+                  ? "rms-gradient-bg text-primary-foreground"
+                  : "text-muted-foreground"
+              }`}
+            >
+              Entregas
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("clientes")}
+              className={`rounded-xl px-4 py-2 text-xs font-bold ${
+                tab === "clientes"
+                  ? "rms-gradient-bg text-primary-foreground"
+                  : "text-muted-foreground"
+              }`}
+            >
+              Clientes & Asaas
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setCreating((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-2xl rms-gradient-bg px-4 py-2.5 text-xs font-bold text-primary-foreground"
-          >
-            <Plus className="h-4 w-4" />
-            Novo {tab === "pods" ? "Pod" : "Destilado"}
-          </button>
+          {(tab === "pods" || tab === "destilados") && (
+            <button
+              type="button"
+              onClick={() => setCreating((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-2xl rms-gradient-bg px-4 py-2.5 text-xs font-bold text-primary-foreground"
+            >
+              <Plus className="h-4 w-4" />
+              Novo {tab === "pods" ? "Pod" : "Destilado"}
+            </button>
+          )}
         </div>
 
-        {creating && (
+        {tab === "pedidos" && <AdminOrdersTab />}
+        {tab === "entregas" && <AdminDeliveryTab />}
+        {tab === "clientes" && <AdminCustomersWebhookTab />}
+
+        {(tab === "pods" || tab === "destilados") && creating && (
           <form
             onSubmit={handleCreateProduct}
             className="mt-4 grid gap-3 rounded-3xl border border-border bg-card p-4 sm:grid-cols-2"
@@ -343,7 +385,8 @@ function AdminPage() {
           </form>
         )}
 
-        <div className="mt-5 space-y-3">
+        {(tab === "pods" || tab === "destilados") && (
+          <div className="mt-5 space-y-3">
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Carregando catálogo...</p>
           ) : (
@@ -386,7 +429,8 @@ function AdminPage() {
               </div>
             ))
           )}
-        </div>
+          </div>
+        )}
       </main>
 
       {editing && editingFresh && (
