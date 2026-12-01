@@ -2,6 +2,22 @@ import { DELIVERY_ORIGIN, deliveryDestinationKey, type DeliveryDestination } fro
 
 type RouteResult = { distanceMeters: number; durationSeconds: number };
 const cache = new Map<string, { expiresAt: number; result: Promise<RouteResult> }>();
+let activeRequests = 0;
+const waiting: Array<() => void> = [];
+
+async function boundedRouteRequest(input: DeliveryDestination): Promise<RouteResult> {
+  if (activeRequests < 2) activeRequests += 1;
+  else {
+    if (waiting.length >= 100) throw new Error("Há muitas consultas de frete em andamento. Tente novamente em instantes.");
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  }
+  try { return await fetchDeliveryRoute(input); }
+  finally {
+    const next = waiting.shift();
+    if (next) next();
+    else activeRequests -= 1;
+  }
+}
 
 // One origin/destination per request, in-flight deduplication and a bounded short-lived cache.
 export async function getDeliveryRoute(input: DeliveryDestination, userId: string): Promise<RouteResult> {
@@ -13,7 +29,7 @@ export async function getDeliveryRoute(input: DeliveryDestination, userId: strin
     const oldest = cache.keys().next().value;
     if (oldest) cache.delete(oldest);
   }
-  const result = fetchDeliveryRoute(input).catch((error: unknown) => { cache.delete(cacheKey); throw error; });
+  const result = boundedRouteRequest(input).catch((error: unknown) => { cache.delete(cacheKey); throw error; });
   cache.set(cacheKey, { result, expiresAt: Date.now() + 15 * 60_000 });
   return result;
 }

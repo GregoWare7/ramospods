@@ -7,8 +7,11 @@
 - [ ] Validar Google Maps em endereço publicado autorizado: verificação ao vivo não é suportada no ambiente de testes.
 # Ajustes atuais
 - [x] Conectar Asaas da loja por formulário seguro (sandbox).
-- [ ] Ajustar azul claro para roxo/azul escuro preservando layout.
-- [ ] Implementar tabela de frete e validação de rota no servidor.
-- [ ] Exibir e atualizar distância, frete e total no checkout.
-- [ ] Verificar tabela, checkout e cores; validar rota Google no domínio publicado.
+- [x] Ajustar azul claro para roxo/azul escuro preservando layout.
+- [x] Implementar tabela de frete e validação de rota no servidor.
+- [x] Exibir e atualizar distância, frete e total no checkout.
+- [x] Verificar tabela e assinatura (39 testes), cores no celular/computador, WhatsApp sem login e retirada com cliente de teste.
+- [ ] Validar rota Google no domínio publicado autorizado: consulta ao vivo não é suportada no ambiente de testes.
+- [ ] Registrar a confirmação automática na nova conta Asaas em Clientes & Asaas após publicação; a conta sandbox não possui webhook.
+- [ ] Receber pagamentos reais: a nova conexão escolhida está em sandbox; depende de chave Asaas de produção.
 - [x] Confirmado pelo usuário: exigir login apenas na consulta automática de frete, mantendo mapa e WhatsApp livres.
