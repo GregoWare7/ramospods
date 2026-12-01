@@ -151,7 +151,21 @@ function StorefrontPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-28 text-foreground sm:pb-14">
+    <div className="relative isolate min-h-screen overflow-x-clip bg-background pb-28 text-foreground sm:pb-14">
+      <div className="rms-lightning-background" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, index) => (
+          <svg
+            key={index}
+            className="rms-background-bolt"
+            viewBox="0 0 160 320"
+            fill="none"
+          >
+            <path className="rms-bolt-shadow" d="M103 8 22 174h58L53 312l94-184H91Z" />
+            <path className="rms-bolt-body" d="M91 4 10 170h58L41 308l94-184H79Z" />
+            <path className="rms-bolt-highlight" d="m82 32-59 124h58l-22 91" />
+          </svg>
+        ))}
+      </div>
       <header className="relative overflow-hidden border-b border-border bg-card">
         <div className="rms-smoke-cloud pointer-events-none absolute -inset-12 opacity-85" />
         <Zap
@@ -211,7 +225,7 @@ function StorefrontPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-6">
+      <main className="relative mx-auto max-w-6xl px-4 pt-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="grid grid-cols-2 gap-2 rounded-2xl bg-secondary p-1.5 sm:w-80">
             <button
@@ -312,7 +326,7 @@ function StorefrontPage() {
         </section>
       </main>
 
-      <footer className="mx-auto mt-12 max-w-6xl border-t border-border px-4 pt-6 text-center text-xs text-muted-foreground">
+      <footer className="relative mx-auto mt-12 max-w-6xl border-t border-border px-4 pt-6 text-center text-xs text-muted-foreground">
         <p className="font-semibold text-foreground">
           RMS Smoke • Cuiabá • WhatsApp {RMS_WHATSAPP_DISPLAY} • {RMS_INSTAGRAM}
         </p>

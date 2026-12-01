@@ -31,3 +31,4 @@ use the editor.
 
 - Keep checkout map loading browser-only with the native Google Maps callback; customer location selection must not require login or server geocoding.
 - Build manually sent WhatsApp orders in the shared order utility, including the optional customer-selected map point; delivery fees remain separate from product totals.
+- Keep storefront lightning artwork in a non-interactive, clipped background layer with token-based colors so decoration cannot block shopping controls or create horizontal scrolling.
