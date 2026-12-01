@@ -15,6 +15,13 @@
       "when": 1796050142762,
       "tag": "0001_ecommerce_orders_delivery_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796157575306,
+      "tag": "0002_order_route_distance",
+      "breakpoints": true
     }
   ]
 }

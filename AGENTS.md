@@ -32,3 +32,6 @@ use the editor.
 - Keep checkout map loading browser-only with the native Google Maps callback; customer location selection must not require login or server geocoding.
 - Build manually sent WhatsApp orders in the shared order utility, including the optional customer-selected map point; delivery fees remain separate from product totals.
 - Keep storefront lightning artwork in a non-interactive, clipped background layer with token-based colors so decoration cannot block shopping controls or create horizontal scrolling.
+- Resolve billable delivery routes only through an authenticated server function with one fixed origin, one destination, debounce and bounded short-lived caching; this prevents a public Maps proxy while preserving guest map selection and WhatsApp orders.
+- Bind expiring HMAC-signed route quotes to the exact address and optional map point; checkout verifies the signature and recalculates fees server-side rather than trusting client distances or amounts.
+- Store validated route distance on orders; regional delivery settings remain available for legacy administration but must not override distance-based delivery pricing.

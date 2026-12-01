@@ -3,6 +3,7 @@ import {
   buildWhatsAppOrderMessage,
   buildWhatsAppUrl,
   calculateCartTotals,
+  calculateOrderTotal,
   deliveryMapUrl,
   isValidDeliveryLocation,
   isStoreOpen,
@@ -33,6 +34,10 @@ const sampleItems: CartItem[] = [
 ];
 
 describe("RMS Smoke order calculations & WhatsApp message", () => {
+  it("mantém frete separado e soma R$ 33 ao subtotal de R$ 465,50", () => {
+    expect(calculateCartTotals(sampleItems).subtotal).toBe(465.5);
+    expect(calculateOrderTotal(sampleItems, 33)).toBe(498.5);
+  });
   it("envia o ponto de entrega junto dos dados do cliente e do valor calculado", () => {
     const localizacao = { lat: -15.601, lng: -56.097 };
     const checkout = { nome: "Ana", endereco: "Rua das Flores, 12, Centro", pagamento: "Pix" as const, localizacao };

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { adminRefundOrCancelOrder, adminSyncOrderPayment } from "@/lib/ecommerce.functions";
 import { formatBRL } from "@/lib/rms-order";
+import { formatRouteDistance } from "@/lib/route-delivery";
 
 const FULFILLMENT_OPTIONS = [
   { value: "novo", label: "Novo" },
@@ -36,7 +37,7 @@ export function AdminOrdersTab() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id, numero, status, fulfillment_status, tipo_entrega, region_nome, endereco, prazo, subtotal, frete, total, invoice_url, asaas_payment_id, created_at, customers(nome, cpf, telefone, email), order_items(id, nome, sabor_nome, quantidade, preco_unitario)",
+          "id, numero, status, fulfillment_status, tipo_entrega, region_nome, endereco, prazo, subtotal, frete, distancia_km, total, invoice_url, asaas_payment_id, created_at, customers(nome, cpf, telefone, email), order_items(id, nome, sabor_nome, quantidade, preco_unitario)",
         )
         .order("created_at", { ascending: false })
         .limit(100);
@@ -145,6 +146,7 @@ export function AdminOrdersTab() {
                 {order.tipo_entrega === "retirada" ? "Retirada na loja" : `Entrega (${order.region_nome})`}
                 {order.endereco ? ` • ${order.endereco}` : ""} • Frete:{" "}
                 {Number(order.frete) === 0 ? "Grátis" : formatBRL(Number(order.frete))}
+                {order.distancia_km !== null ? ` • Rota: ${formatRouteDistance(Number(order.distancia_km))}` : ""}
               </p>
             </div>
 

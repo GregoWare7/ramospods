@@ -4,9 +4,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   calculateDeliveryQuote,
   digitsOnly,
-  findDeliveryRegion,
   isValidCpfCnpj,
 } from "@/lib/delivery";
+import { deliveryDestinationSchema } from "@/lib/route-delivery";
 
 const checkoutInputSchema = z.object({
   items: z
@@ -29,6 +29,7 @@ const checkoutInputSchema = z.object({
   endereco: z.string().trim().max(250).optional(),
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
+  deliveryQuoteToken: z.string().max(4000).optional(),
   observacoes: z.string().trim().max(400).optional(),
   formaPagamento: z.enum(["UNDEFINED", "PIX", "CREDIT_CARD"]).default("UNDEFINED"),
 });
@@ -92,23 +93,12 @@ export const createOrderCheckout = createServerFn({ method: "POST" })
 
     const subtotal = subtotalCents / 100;
 
-    const [{ data: regionsData }, { data: settingsData }] = await Promise.all([
-      supabaseAdmin
-        .from("delivery_regions")
-        .select("id, nome, bairros, cep_inicio, cep_fim, taxa, prazo, frete_gratis_acima, ativo, ordem")
-        .eq("ativo", true),
-      supabaseAdmin
+    const { data: settingsData, error: settingsError } = await supabaseAdmin
         .from("store_settings")
         .select("retirada_ativa, endereco_retirada, prazo_retirada, frete_gratis_acima")
         .eq("id", 1)
-        .maybeSingle(),
-    ]);
-
-    const regions = (regionsData ?? []).map((r) => ({
-      ...r,
-      taxa: Number(r.taxa),
-      frete_gratis_acima: r.frete_gratis_acima !== null ? Number(r.frete_gratis_acima) : null,
-    }));
+        .maybeSingle();
+    if (settingsError) throw settingsError;
     const settings = settingsData
       ? {
           ...settingsData,
@@ -122,26 +112,26 @@ export const createOrderCheckout = createServerFn({ method: "POST" })
           frete_gratis_acima: null,
         };
 
-    const matchedRegion =
-      data.tipoEntrega === "entrega"
-        ? findDeliveryRegion(regions, {
-            ...(data.regionId ? { regionId: data.regionId } : {}),
-            ...(data.cep ? { cep: data.cep } : {}),
-            ...(data.bairro ? { bairro: data.bairro } : {}),
-          })
-        : null;
-
-    const quote = calculateDeliveryQuote({
-      tipoEntrega: data.tipoEntrega,
-      subtotal,
-      region: matchedRegion,
-      settings,
-    });
+    let distanceKm: number | null = null;
+    let quote = calculateDeliveryQuote({ tipoEntrega: "retirada", subtotal, region: null, settings });
+    if (data.tipoEntrega === "entrega") {
+      const secret = process.env["DELIVERY_QUOTE_SIGNING_SECRET"];
+      if (!secret || !data.deliveryQuoteToken) throw new Error("Entre na loja e calcule o frete antes de pagar.");
+      const destination = deliveryDestinationSchema.parse({
+        endereco: data.endereco, bairro: data.bairro ?? "", cep: data.cep ?? "",
+        ...(data.lat !== undefined ? { lat: data.lat } : {}),
+        ...(data.lng !== undefined ? { lng: data.lng } : {}),
+      });
+      const { verifyDeliveryQuote } = await import("@/lib/delivery-quote-signature");
+      const validated = await verifyDeliveryQuote(data.deliveryQuoteToken, destination, secret);
+      distanceKm = validated.distanceKm;
+      quote = { taxa: validated.taxa, prazo: "", freteGratis: false, regionId: null, regionNome: "Entrega por distância da rota" };
+    }
     if (!quote) {
       throw new Error(
         data.tipoEntrega === "retirada"
           ? "A retirada na loja não está disponível no momento."
-          : "Selecione uma região ou informe um bairro/CEP atendido em Cuiabá.",
+          : "Calcule o frete para o endereço de entrega.",
       );
     }
     if (data.tipoEntrega === "entrega" && !data.endereco?.trim()) {
@@ -196,6 +186,7 @@ export const createOrderCheckout = createServerFn({ method: "POST" })
         forma_pagamento: data.formaPagamento,
         subtotal,
         frete: quote.taxa,
+        distancia_km: distanceKm,
         total,
         observacoes: data.observacoes?.trim() || null,
       })
@@ -250,7 +241,7 @@ export const getPublicOrderStatus = createServerFn({ method: "POST" })
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .select(
-        "id, numero, status, fulfillment_status, tipo_entrega, region_nome, endereco, prazo, forma_pagamento, subtotal, frete, total, invoice_url, asaas_payment_id, asaas_status, paid_at, last_checked_at, created_at",
+        "id, numero, status, fulfillment_status, tipo_entrega, region_nome, endereco, prazo, forma_pagamento, subtotal, frete, distancia_km, total, invoice_url, asaas_payment_id, asaas_status, paid_at, last_checked_at, created_at",
       )
       .eq("id", data.orderId)
       .eq("public_token", data.token)
@@ -278,7 +269,7 @@ export const getPublicOrderStatus = createServerFn({ method: "POST" })
       supabaseAdmin
         .from("orders")
         .select(
-          "id, numero, status, fulfillment_status, tipo_entrega, region_nome, endereco, prazo, forma_pagamento, subtotal, frete, total, invoice_url, asaas_status, paid_at, created_at",
+          "id, numero, status, fulfillment_status, tipo_entrega, region_nome, endereco, prazo, forma_pagamento, subtotal, frete, distancia_km, total, invoice_url, asaas_status, paid_at, created_at",
         )
         .eq("id", data.orderId)
         .single(),

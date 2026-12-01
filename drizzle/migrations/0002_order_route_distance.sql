@@ -1,0 +1,1 @@
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS distancia_km numeric CHECK (distancia_km IS NULL OR distancia_km >= 0); COMMENT ON COLUMN public.orders.distancia_km IS 'Distância real da rota Google validada pelo servidor no cálculo de frete.';

@@ -24,6 +24,8 @@ export interface CheckoutData {
   troco?: string;
   observacoes?: string;
   localizacao?: DeliveryLocation;
+  frete?: number;
+  distanciaKm?: number;
 }
 
 export interface DeliveryLocation {
@@ -67,6 +69,11 @@ export function calculateCartTotals(items: CartItem[]): {
   return { itemCount, subtotal, total: subtotal };
 }
 
+export function calculateOrderTotal(items: CartItem[], frete: number): number {
+  if (!Number.isFinite(frete) || frete < 0) throw new Error("Frete inválido");
+  return (Math.round(calculateCartTotals(items).subtotal * 100) + Math.round(frete * 100)) / 100;
+}
+
 /**
  * RMS Smoke Cuiabá (America/Cuiaba, UTC-4):
  * Aberto de segunda (1) a sábado (6), das 12:00 às 23:00.
@@ -107,7 +114,13 @@ export function buildWhatsAppOrderMessage(items: CartItem[], checkout: CheckoutD
 
   lines.push("");
   lines.push(`*Subtotal:* ${formatBRL(subtotal)}`);
-  lines.push(`*Total:* ${formatBRL(total)} (+ frete a combinar)`);
+  if (checkout.frete !== undefined) {
+    if (checkout.distanciaKm !== undefined) lines.push(`*Distância da rota:* ${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(checkout.distanciaKm)} km`);
+    lines.push(`*Frete:* ${formatBRL(checkout.frete)}`);
+    lines.push(`*Total:* ${formatBRL(calculateOrderTotal(items, checkout.frete))}`);
+  } else {
+    lines.push(`*Total:* ${formatBRL(total)} (+ frete a combinar)`);
+  }
   lines.push("");
   lines.push("📍 *Dados para entrega*");
   lines.push(`*Cliente:* ${checkout.nome.trim()}`);
@@ -126,7 +139,7 @@ export function buildWhatsAppOrderMessage(items: CartItem[], checkout: CheckoutD
   }
 
   lines.push("");
-  lines.push("_Frete a combinar na conversa._");
+  if (checkout.frete === undefined) lines.push("_Frete a combinar na conversa._");
   lines.push("_Aguardo a confirmação de disponibilidade, frete e prazo de entrega. Obrigado!_ 🌟");
 
   return lines.join("\n");
@@ -147,6 +160,7 @@ export interface OnlineOrderWhatsAppData {
   subtotal: number | string;
   frete: number | string;
   total: number | string;
+  distancia_km?: number | null;
   items: Array<{
     nome: string;
     sabor_nome: string | null;
@@ -174,6 +188,7 @@ export function buildOnlineOrderWhatsAppMessage(order: OnlineOrderWhatsAppData):
   const freteNum = Number(order.frete);
   lines.push("");
   lines.push(`*Subtotal:* ${formatBRL(Number(order.subtotal))}`);
+  if (order.distancia_km !== undefined && order.distancia_km !== null) lines.push(`*Distância da rota:* ${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(order.distancia_km)} km`);
   lines.push(`*Frete:* ${freteNum === 0 ? "Grátis" : formatBRL(freteNum)}`);
   lines.push(`*Total:* ${formatBRL(Number(order.total))}`);
   lines.push("");

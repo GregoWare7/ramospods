@@ -25,6 +25,7 @@ export type Database = {
           telefone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           asaas_customer_id?: string | null
           cpf: string
@@ -61,6 +62,7 @@ export type Database = {
           prazo: string
           taxa: number
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           bairros?: string[]
@@ -100,6 +102,7 @@ export type Database = {
           sabor_id: string | null
           sabor_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           nome: string
@@ -138,6 +141,7 @@ export type Database = {
           cep: string | null
           created_at: string
           customer_id: string | null
+          distancia_km: number | null
           endereco: string | null
           forma_pagamento: string
           frete: number
@@ -160,6 +164,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           asaas_payment_id?: string | null
           asaas_status?: string | null
@@ -167,6 +172,7 @@ export type Database = {
           cep?: string | null
           created_at?: string
           customer_id?: string | null
+          distancia_km?: number | null
           endereco?: string | null
           forma_pagamento: string
           frete?: number
@@ -196,6 +202,7 @@ export type Database = {
           cep?: string | null
           created_at?: string
           customer_id?: string | null
+          distancia_km?: number | null
           endereco?: string | null
           forma_pagamento?: string
           frete?: number
@@ -243,6 +250,7 @@ export type Database = {
           order_id: string | null
           payment_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event: string
@@ -282,6 +290,7 @@ export type Database = {
           puffs: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           created_at?: string
@@ -321,6 +330,7 @@ export type Database = {
           ordem: number
           produto_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           disponivel?: boolean
@@ -356,6 +366,7 @@ export type Database = {
           retirada_ativa: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           endereco_retirada?: string
           frete_gratis_acima?: number | null
@@ -380,6 +391,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { getPublicOrderStatus } from "@/lib/ecommerce.functions";
 import { buildOnlineOrderWhatsAppUrl, formatBRL } from "@/lib/rms-order";
+import { formatRouteDistance } from "@/lib/route-delivery";
 
 const searchSchema = z.object({
   token: z.string().optional(),
@@ -103,6 +104,7 @@ function PedidoStatusPage() {
           subtotal: order.subtotal,
           frete: order.frete,
           total: order.total,
+          distancia_km: order.distancia_km,
           items: data.items,
         })
       : null;
@@ -213,6 +215,7 @@ function PedidoStatusPage() {
                 <p className="text-muted-foreground">Endereço: {order.endereco}</p>
               )}
               {order.prazo && <p className="text-muted-foreground">Prazo estimado: {order.prazo}</p>}
+              {order.distancia_km !== null && <p className="text-muted-foreground">Distância da rota: {formatRouteDistance(Number(order.distancia_km))}</p>}
             </div>
 
             <div className="space-y-2">

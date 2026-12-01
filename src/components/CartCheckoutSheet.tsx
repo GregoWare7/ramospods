@@ -1,20 +1,24 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CreditCard, Minus, Plus, Send, ShoppingBag, Store, Trash2, Truck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DeliveryMap } from "@/components/DeliveryMap";
+import { CheckoutFreightLogin } from "@/components/CheckoutFreightLogin";
+import { supabase } from "@/integrations/supabase/client";
+import { quoteRouteDelivery } from "@/lib/route-delivery.functions";
+import { deliveryDestinationKey, deliveryDestinationSchema, formatRouteDistance } from "@/lib/route-delivery";
 import {
   calculateDeliveryQuote,
   fetchDeliveryOptions,
-  findDeliveryRegion,
   isValidCpfCnpj,
 } from "@/lib/delivery";
 import { createOrderCheckout } from "@/lib/ecommerce.functions";
 import {
   buildWhatsAppUrl,
   calculateCartTotals,
+  calculateOrderTotal,
   formatBRL,
   type CartItem,
   type PaymentMethod,
@@ -52,7 +56,6 @@ export function CartCheckoutSheet({
 
   const [modoCheckout, setModoCheckout] = useState<"online" | "whatsapp">("online");
   const [tipoEntrega, setTipoEntrega] = useState<"entrega" | "retirada">("entrega");
-  const [regionId, setRegionId] = useState("");
   const [cep, setCep] = useState("");
   const [bairro, setBairro] = useState("");
   const [nome, setNome] = useState("");
@@ -68,8 +71,41 @@ export function CartCheckoutSheet({
   const [enviando, setEnviando] = useState(false);
   const [localizacao, setLocalizacao] = useState<DeliveryLocation | null>(null);
 
-  const { subtotal, total } = calculateCartTotals(items);
-  const regions = deliveryOptions?.regions ?? [];
+  const { subtotal } = calculateCartTotals(items);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [debouncedDestination, setDebouncedDestination] = useState("");
+  const quoteFn = useServerFn(quoteRouteDelivery);
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => { if (active) setUserId(data.session?.user.id ?? null); });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
+  const parsedDestination = deliveryDestinationSchema.safeParse({
+    endereco, bairro, cep, ...(localizacao ? { lat: localizacao.lat, lng: localizacao.lng } : {}),
+  });
+  const destination = parsedDestination.success ? parsedDestination.data : null;
+  const destinationKey = destination ? deliveryDestinationKey(destination) : "";
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedDestination(destinationKey), 700);
+    return () => window.clearTimeout(timer);
+  }, [destinationKey]);
+  const routeQuery = useQuery({
+    queryKey: ["route-delivery", userId, debouncedDestination],
+    queryFn: async () => {
+      if (!destination || !userId || destinationKey !== debouncedDestination) throw new Error("Informe o endereço e entre na loja.");
+      return quoteFn({ data: destination });
+    },
+    enabled: Boolean(userId && destination && destinationKey === debouncedDestination && (modoCheckout === "whatsapp" || tipoEntrega === "entrega")),
+    retry: false, staleTime: 14 * 60_000, refetchOnWindowFocus: false,
+  });
+  const [quoteClock, setQuoteClock] = useState(0);
+  useEffect(() => {
+    if (!userId || !routeQuery.data || (modoCheckout === "online" && tipoEntrega === "retirada")) return;
+    const timer = window.setTimeout(() => { setQuoteClock(Date.now()); void routeQuery.refetch(); }, Math.max(0, routeQuery.data.expiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [routeQuery.data?.expiresAt, userId, modoCheckout, tipoEntrega]);
+  const routeQuote = userId && destinationKey === debouncedDestination && routeQuery.data && routeQuery.data.expiresAt > Math.max(quoteClock, Date.now()) ? routeQuery.data : null;
   const settings = deliveryOptions?.settings ?? {
     retirada_ativa: true,
     endereco_retirada: "RMS Smoke — Cuiabá/MT",
@@ -77,22 +113,11 @@ export function CartCheckoutSheet({
     frete_gratis_acima: null,
   };
 
-  const matchedRegion =
-    tipoEntrega === "entrega"
-      ? findDeliveryRegion(regions, {
-          ...(regionId ? { regionId } : {}),
-          ...(cep ? { cep } : {}),
-          ...(bairro ? { bairro } : {}),
-        })
-      : null;
-
-  const deliveryQuote = calculateDeliveryQuote({
-    tipoEntrega,
-    subtotal,
-    region: matchedRegion,
-    settings,
-  });
-  const totalOnline = deliveryQuote ? subtotal + deliveryQuote.taxa : total;
+  const isPickup = modoCheckout === "online" && tipoEntrega === "retirada";
+  const deliveryQuote = isPickup
+    ? calculateDeliveryQuote({ tipoEntrega: "retirada", subtotal, region: null, settings })
+    : routeQuote ? { taxa: routeQuote.taxa, freteGratis: false, prazo: "" } : null;
+  const totalOnline = calculateOrderTotal(items, deliveryQuote?.taxa ?? 0);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -109,6 +134,7 @@ export function CartCheckoutSheet({
         endereco,
         pagamento,
         ...(localizacao ? { localizacao } : {}),
+        ...(routeQuote ? { frete: routeQuote.taxa, distanciaKm: routeQuote.distanceKm } : {}),
         ...(pagamento === "Dinheiro" && troco.trim() ? { troco: troco.trim() } : {}),
         ...(observacoes.trim() ? { observacoes: observacoes.trim() } : {}),
       };
@@ -126,7 +152,7 @@ export function CartCheckoutSheet({
       return;
     }
     if (tipoEntrega === "entrega" && (!deliveryQuote || !endereco.trim())) {
-      setErro("Selecione sua região de entrega e informe o endereço completo.");
+      setErro("Entre na loja e aguarde o cálculo do frete para seu endereço completo.");
       return;
     }
 
@@ -145,7 +171,7 @@ export function CartCheckoutSheet({
           ...(email.trim() ? { email: email.trim() } : {}),
           ...(telefone.trim() ? { telefone: telefone.trim() } : {}),
           tipoEntrega,
-          ...(matchedRegion ? { regionId: matchedRegion.id } : {}),
+          ...(routeQuote && tipoEntrega === "entrega" ? { deliveryQuoteToken: routeQuote.token } : {}),
           ...(cep.trim() ? { cep: cep.trim() } : {}),
           ...(bairro.trim() ? { bairro: bairro.trim() } : {}),
           ...(tipoEntrega === "entrega" ? { endereco: endereco.trim() } : {}),
@@ -281,20 +307,20 @@ export function CartCheckoutSheet({
                 </div>
                 <div className="mt-1 flex justify-between text-muted-foreground">
                   <span>Entrega (frete)</span>
-                  <span className="font-medium text-primary">
-                    {modoCheckout === "whatsapp"
-                      ? "A combinar no WhatsApp"
-                      : deliveryQuote
-                        ? deliveryQuote.freteGratis
-                          ? `Grátis (${deliveryQuote.prazo})`
-                          : `${formatBRL(deliveryQuote.taxa)} • ${deliveryQuote.prazo}`
-                        : "Selecione a região"}
+                  <span className="max-w-[60%] text-right font-medium text-primary">
+                    {deliveryQuote ? deliveryQuote.freteGratis ? "Grátis (retirada)" : formatBRL(deliveryQuote.taxa)
+                      : !userId ? modoCheckout === "whatsapp" ? "A combinar no WhatsApp" : "Entre para calcular"
+                      : routeQuery.isFetching || destinationKey !== debouncedDestination ? "Calculando…" : "Informe o endereço"}
                   </span>
                 </div>
+                {!isPickup && routeQuote && <div className="mt-1 flex justify-between gap-2 text-muted-foreground"><span>Distância da rota</span><span>{formatRouteDistance(routeQuote.distanceKm)}</span></div>}
+                {!isPickup && routeQuery.error && userId && <p role="alert" className="mt-2 break-words text-xs text-destructive">{routeQuery.error instanceof Error ? routeQuery.error.message : "Não foi possível calcular o frete."}</p>}
                 <div className="mt-2 flex justify-between border-t border-border pt-2 text-base font-bold text-foreground">
-                  <span>{modoCheckout === "whatsapp" ? "Total dos produtos" : "Total do pedido"}</span>
-                  <span>{formatBRL(modoCheckout === "whatsapp" ? total : totalOnline)}</span>
+                  <span>{modoCheckout === "whatsapp" && !routeQuote ? "Total dos produtos" : "Total do pedido"}</span>
+                  <span>{formatBRL(totalOnline)}</span>
                 </div>
+                {!isPickup && !userId && <CheckoutFreightLogin />}
+                {!isPickup && userId && <Button type="button" variant="ghost" size="sm" onClick={() => { if (destination) void routeQuery.refetch(); }} disabled={!destination || destinationKey !== debouncedDestination || routeQuery.isFetching}>Atualizar frete</Button>}
               </div>
 
               <div className="space-y-3">
@@ -410,31 +436,18 @@ export function CartCheckoutSheet({
                       </div>
                     ) : (
                       <>
-                        <select
-                          aria-label="Região de entrega"
-                          value={matchedRegion?.id ?? regionId}
-                          onChange={(e) => setRegionId(e.target.value)}
-                          className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm text-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
-                        >
-                          <option value="">Selecione a região de entrega...</option>
-                          {regions.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.nome} — {formatBRL(r.taxa)} ({r.prazo})
-                            </option>
-                          ))}
-                        </select>
                         <div className="grid grid-cols-2 gap-2">
                           <input
                             type="text"
                             value={cep}
-                            onChange={(e) => setCep(e.target.value)}
+                            onChange={(e) => { setCep(e.target.value); setLocalizacao(null); }}
                             placeholder="CEP (opcional)"
                             className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm text-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
                           />
                           <input
                             type="text"
                             value={bairro}
-                            onChange={(e) => setBairro(e.target.value)}
+                            onChange={(e) => { setBairro(e.target.value); setLocalizacao(null); }}
                             placeholder="Bairro (opcional)"
                             className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm text-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
                           />
@@ -452,7 +465,7 @@ export function CartCheckoutSheet({
                       value={endereco}
                       aria-label="Endereço completo"
                       autoComplete="street-address"
-                      onChange={(e) => setEndereco(e.target.value)}
+                      onChange={(e) => { setEndereco(e.target.value); setLocalizacao(null); }}
                       placeholder="Endereço completo e bairro (Cuiabá)"
                       className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-sm text-foreground outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
@@ -530,13 +543,13 @@ export function CartCheckoutSheet({
             <Button
               type="submit"
               form="rms-checkout-form"
-              disabled={enviando}
+              disabled={enviando || (modoCheckout === "online" && !deliveryQuote)}
               className="flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-2xl rms-gradient-bg px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-lg transition-opacity hover:opacity-95"
             >
               {modoCheckout === "whatsapp" ? (
                 <>
                   <Send className="h-4 w-4" />
-                  Enviar no WhatsApp • {formatBRL(total)}
+                  Enviar no WhatsApp • {formatBRL(totalOnline)}
                 </>
               ) : (
                 <>
