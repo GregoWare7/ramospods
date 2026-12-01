@@ -136,3 +136,59 @@ export function buildWhatsAppUrl(items: CartItem[], checkout: CheckoutData): str
   const text = buildWhatsAppOrderMessage(items, checkout);
   return `https://wa.me/${RMS_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 }
+
+export interface OnlineOrderWhatsAppData {
+  numero: number;
+  status: string;
+  tipo_entrega: string;
+  region_nome: string | null;
+  endereco: string | null;
+  prazo: string | null;
+  subtotal: number | string;
+  frete: number | string;
+  total: number | string;
+  items: Array<{
+    nome: string;
+    sabor_nome: string | null;
+    preco_unitario: number | string;
+    quantidade: number;
+  }>;
+}
+
+export function buildOnlineOrderWhatsAppMessage(order: OnlineOrderWhatsAppData): string {
+  const statusText = order.status === "paid" ? "PAGO (Confirmado)" : "Aguardando pagamento";
+  const lines: string[] = [
+    `⚡ *PEDIDO ONLINE #${order.numero} — RMS SMOKE*`,
+    "━━━━━━━━━━━━━━━━━━━━",
+    `*Pagamento:* ${statusText}`,
+    "",
+    "📦 *Itens do pedido:*",
+  ];
+
+  for (const item of order.items) {
+    const saborParte = item.sabor_nome ? ` — Sabor: ${item.sabor_nome}` : "";
+    const unit = Number(item.preco_unitario);
+    lines.push(`• ${item.quantidade}x ${item.nome}${saborParte} (${formatBRL(unit * item.quantidade)})`);
+  }
+
+  const freteNum = Number(order.frete);
+  lines.push("");
+  lines.push(`*Subtotal:* ${formatBRL(Number(order.subtotal))}`);
+  lines.push(`*Frete:* ${freteNum === 0 ? "Grátis" : formatBRL(freteNum)}`);
+  lines.push(`*Total:* ${formatBRL(Number(order.total))}`);
+  lines.push("");
+  lines.push(
+    order.tipo_entrega === "retirada"
+      ? `📍 *Retirada:* ${order.region_nome ?? "Loja"}`
+      : `📍 *Entrega:* ${order.region_nome ?? "Cuiabá"}`,
+  );
+  if (order.endereco) lines.push(`*Endereço:* ${order.endereco}`);
+  if (order.prazo) lines.push(`*Prazo:* ${order.prazo}`);
+
+  return lines.join("\n");
+}
+
+export function buildOnlineOrderWhatsAppUrl(order: OnlineOrderWhatsAppData): string {
+  const text = buildOnlineOrderWhatsAppMessage(order);
+  return `https://wa.me/${RMS_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, CheckCircle2, Clock, ExternalLink, RefreshCw, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, ExternalLink, MessageCircle, RefreshCw, XCircle } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { getPublicOrderStatus } from "@/lib/ecommerce.functions";
-import { formatBRL } from "@/lib/rms-order";
+import { buildOnlineOrderWhatsAppUrl, formatBRL } from "@/lib/rms-order";
 
 const searchSchema = z.object({
   token: z.string().optional(),
@@ -91,6 +91,21 @@ function PedidoStatusPage() {
   }, [data?.order.status, orderId, token]);
 
   const order = data?.order;
+  const whatsappUrl =
+    order && data
+      ? buildOnlineOrderWhatsAppUrl({
+          numero: order.numero,
+          status: order.status,
+          tipo_entrega: order.tipo_entrega,
+          region_nome: order.region_nome,
+          endereco: order.endereco,
+          prazo: order.prazo,
+          subtotal: order.subtotal,
+          frete: order.frete,
+          total: order.total,
+          items: data.items,
+        })
+      : null;
 
   return (
     <div className="min-h-screen bg-background px-4 py-8 text-foreground">
@@ -159,6 +174,25 @@ function PedidoStatusPage() {
                     Já paguei
                   </Button>
                 </div>
+              </div>
+            )}
+
+            {whatsappUrl && (
+              <div className="space-y-2 rounded-2xl border border-bolt-yellow/60 bg-bolt-yellow/15 p-4">
+                <p className="text-xs font-medium text-foreground">
+                  {order.status === "paid"
+                    ? "Pagamento confirmado! Envie o resumo do seu pedido para o WhatsApp da loja agilizar a entrega."
+                    : "Envie seu pedido para o WhatsApp da loja para acompanhar o atendimento."}
+                </p>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rms-bolt-pill inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-opacity hover:opacity-95"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Enviar pedido no WhatsApp da loja
+                </a>
               </div>
             )}
 

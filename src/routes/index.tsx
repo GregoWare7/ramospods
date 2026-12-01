@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Lock, Search, ShoppingBag, Sparkles, Wine } from "lucide-react";
+import { Clock, Lock, Search, ShoppingBag, Sparkles, Wine, Zap } from "lucide-react";
 import { toast } from "sonner";
 import rmsLogoAsset from "@/assets/rms-logo.png.asset.json";
 import { CartCheckoutSheet } from "@/components/CartCheckoutSheet";
@@ -154,13 +154,27 @@ function StorefrontPage() {
     <div className="min-h-screen bg-background pb-28 text-foreground sm:pb-14">
       <header className="relative overflow-hidden border-b border-border bg-card">
         <div className="rms-smoke-cloud pointer-events-none absolute -inset-12 opacity-85" />
+        <Zap
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-2 right-12 h-24 w-24 rotate-12 fill-bolt-yellow/25 text-bolt-yellow/45 sm:right-28 sm:h-32 sm:w-32"
+        />
+        <Zap
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1 left-4 h-12 w-12 -rotate-12 fill-bolt-yellow/20 text-bolt-yellow/40 sm:left-1/3"
+        />
+        <div className="h-1 w-full bg-bolt-yellow" />
         <div className="relative mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-8">
           <div className="flex items-center gap-4">
-            <img
-              src={rmsLogoAsset.url}
-              alt="Logo RMS Smoke"
-              className="h-20 w-20 shrink-0 rounded-3xl border-2 border-primary/25 object-cover shadow-lg sm:h-24 sm:w-24"
-            />
+            <div className="relative shrink-0">
+              <img
+                src={rmsLogoAsset.url}
+                alt="Logo RMS Smoke"
+                className="h-20 w-20 rounded-3xl border-2 border-bolt-yellow object-cover shadow-lg sm:h-24 sm:w-24"
+              />
+              <span className="rms-bolt-pill absolute -right-1.5 -bottom-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full">
+                <Zap className="h-4 w-4 fill-current" />
+              </span>
+            </div>
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-foreground">
                 <span
@@ -168,8 +182,9 @@ function StorefrontPage() {
                 />
                 {abertoAgora ? "Aberto agora" : "Fechado no momento"}
               </div>
-              <h1 className="rms-display rms-gradient-text mt-1.5 text-3xl uppercase sm:text-5xl">
-                RMS SMOKE
+              <h1 className="rms-display mt-1.5 flex items-center gap-2 text-3xl uppercase sm:text-5xl">
+                <span className="rms-gradient-text">RMS SMOKE</span>
+                <Zap className="h-7 w-7 shrink-0 fill-bolt-yellow text-bolt-yellow sm:h-9 sm:w-9" />
               </h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-medium text-muted-foreground sm:text-sm">
                 <span>Cuiabá • Pods &amp; Destilados</span>

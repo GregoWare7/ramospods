@@ -75,6 +75,8 @@
   --color-violet-glow: var(--violet-glow);
   --color-open: var(--open);
   --color-closed: var(--closed);
+  --color-bolt-yellow: var(--bolt-yellow);
+  --color-bolt-yellow-foreground: var(--bolt-yellow-foreground);
   --font-display: "Chakra Petch", system-ui, sans-serif;
   --font-sans: "Outfit", system-ui, sans-serif;
 }
@@ -105,6 +107,8 @@
   --violet-glow: oklch(0.56 0.25 292);
   --open: oklch(0.62 0.18 152);
   --closed: oklch(0.58 0.21 24);
+  --bolt-yellow: oklch(0.86 0.18 94);
+  --bolt-yellow-foreground: oklch(0.2 0.04 90);
   --chart-1: oklch(0.57 0.24 260);
   --chart-2: oklch(0.74 0.16 208);
   --chart-3: oklch(0.56 0.25 292);
@@ -158,6 +162,8 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
+  --bolt-yellow: oklch(0.86 0.18 94);
+  --bolt-yellow-foreground: oklch(0.18 0.04 90);
 }
 
 @layer base {
@@ -225,6 +231,13 @@
 
 .rms-smoke-cloud {
   background: radial-gradient(circle at 30% 35%, color-mix(in oklab, var(--cyan-glow) 30%, transparent), transparent 62%),
-    radial-gradient(circle at 75% 60%, color-mix(in oklab, var(--violet-glow) 26%, transparent), transparent 60%);
+    radial-gradient(circle at 75% 60%, color-mix(in oklab, var(--violet-glow) 24%, transparent), transparent 60%),
+    radial-gradient(circle at 52% 20%, color-mix(in oklab, var(--bolt-yellow) 24%, transparent), transparent 52%);
   animation: smokeDrift 11s ease-in-out infinite;
+}
+
+.rms-bolt-pill {
+  background-color: var(--bolt-yellow);
+  color: var(--bolt-yellow-foreground);
+  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--bolt-yellow) 75%, transparent);
 }
