@@ -167,7 +167,7 @@ export async function confirmAsaasPayment(
   }
 
   const { error: rpcErr } = await supabaseAdmin.rpc("apply_payment_status", {
-    _event_id: eventId ?? undefined,
+    _event_id: (eventId ?? null) as unknown as string,
     _event: eventName,
     _order_id: order.id,
     _payment_id: payment.id,
