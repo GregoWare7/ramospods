@@ -151,27 +151,54 @@ export const createOrderCheckout = createServerFn({ method: "POST" })
       ...(data.telefone ? { telefone: data.telefone } : {}),
     });
 
-    const { data: customer, error: custErr } = await supabaseAdmin
+    const { data: existingCustomer, error: existingCustErr } = await supabaseAdmin
       .from("customers")
-      .upsert(
-        {
+      .select("id, asaas_customer_id")
+      .eq("cpf", cpfDigits)
+      .maybeSingle();
+    if (existingCustErr) throw existingCustErr;
+
+    let customerId = existingCustomer?.id;
+    if (!customerId) {
+      const { data: insertedCustomer, error: insertCustErr } = await supabaseAdmin
+        .from("customers")
+        .insert({
           nome: data.nome,
           cpf: cpfDigits,
           email: data.email || null,
           telefone: data.telefone || null,
           asaas_customer_id: asaasCustomerId,
           updated_at: new Date().toISOString(),
-        },
-        { onConflict: "cpf" },
-      )
-      .select("id")
-      .single();
-    if (custErr) throw custErr;
+        })
+        .select("id")
+        .single();
+      if (insertCustErr) {
+        if (insertCustErr.code === "23505") {
+          const { data: raceCustomer, error: raceErr } = await supabaseAdmin
+            .from("customers")
+            .select("id")
+            .eq("cpf", cpfDigits)
+            .single();
+          if (raceErr) throw raceErr;
+          customerId = raceCustomer.id;
+        } else {
+          throw insertCustErr;
+        }
+      } else {
+        customerId = insertedCustomer.id;
+      }
+    } else if (existingCustomer && !existingCustomer.asaas_customer_id && asaasCustomerId) {
+      await supabaseAdmin
+        .from("customers")
+        .update({ asaas_customer_id: asaasCustomerId, updated_at: new Date().toISOString() })
+        .eq("id", customerId)
+        .is("asaas_customer_id", null);
+    }
 
     const { data: order, error: orderErr } = await supabaseAdmin
       .from("orders")
       .insert({
-        customer_id: customer.id,
+        customer_id: customerId,
         status: "pending",
         fulfillment_status: "novo",
         tipo_entrega: data.tipoEntrega,

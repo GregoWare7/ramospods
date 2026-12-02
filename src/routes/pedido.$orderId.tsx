@@ -180,7 +180,7 @@ function PedidoStatusPage() {
             )}
 
             {whatsappUrl && (
-              <div className="space-y-2 rounded-2xl border border-bolt-yellow/60 bg-bolt-yellow/15 p-4">
+              <div className="space-y-2 rounded-2xl border border-bolt/60 bg-bolt/15 p-4">
                 <p className="text-xs font-medium text-foreground">
                   {order.status === "paid"
                     ? "Pagamento confirmado! Envie o resumo do seu pedido para o WhatsApp da loja agilizar a entrega."

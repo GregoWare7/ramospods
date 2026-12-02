@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, Lock, Search, ShoppingBag, Sparkles, Wine, Zap } from "lucide-react";
-import { toast } from "sonner";
 import rmsLogoAsset from "@/assets/rms-logo.png.asset.json";
 import { CartCheckoutSheet } from "@/components/CartCheckoutSheet";
+import { PurchaseOptionsDialog } from "@/components/PurchaseOptionsDialog";
 import { FlavorModal } from "@/components/FlavorModal";
 import { ProductCard } from "@/components/ProductCard";
 import { fetchCatalogo, type ProdutoComSabores, type Sabor } from "@/lib/catalog";
@@ -49,6 +49,7 @@ function StorefrontPage() {
   const [cartLoaded, setCartLoaded] = useState(false);
   const [flavorProduct, setFlavorProduct] = useState<ProdutoComSabores | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [addedProductName, setAddedProductName] = useState<string | null>(null);
   const [abertoAgora, setAbertoAgora] = useState<boolean>(true);
 
   const { data: produtos = [], isLoading, isError } = useQuery({
@@ -127,7 +128,7 @@ function StorefrontPage() {
         },
       ];
     });
-    toast.success(`${produto.nome}${sabor ? ` (${sabor.nome})` : ""} adicionado!`);
+    setAddedProductName(`${produto.nome}${sabor ? ` (${sabor.nome})` : ""}`);
   }
 
   function handleSelectProduct(produto: ProdutoComSabores) {
@@ -170,20 +171,20 @@ function StorefrontPage() {
         <div className="rms-smoke-cloud pointer-events-none absolute -inset-12 opacity-85" />
         <Zap
           aria-hidden="true"
-          className="pointer-events-none absolute -top-2 right-12 h-24 w-24 rotate-12 fill-bolt-yellow/25 text-bolt-yellow/45 sm:right-28 sm:h-32 sm:w-32"
+          className="pointer-events-none absolute -top-2 right-12 h-24 w-24 rotate-12 fill-bolt/25 text-bolt/45 sm:right-28 sm:h-32 sm:w-32"
         />
         <Zap
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1 left-4 h-12 w-12 -rotate-12 fill-bolt-yellow/20 text-bolt-yellow/40 sm:left-1/3"
+          className="pointer-events-none absolute bottom-1 left-4 h-12 w-12 -rotate-12 fill-bolt/20 text-bolt/40 sm:left-1/3"
         />
-        <div className="h-1 w-full bg-bolt-yellow" />
+        <div className="h-1 w-full bg-bolt" />
         <div className="relative mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-8">
           <div className="flex items-center gap-4">
             <div className="relative shrink-0">
               <img
                 src={rmsLogoAsset.url}
                 alt="Logo RMS Smoke"
-                className="h-20 w-20 rounded-3xl border-2 border-bolt-yellow object-cover shadow-lg sm:h-24 sm:w-24"
+                className="h-20 w-20 rounded-3xl border-2 border-bolt object-cover shadow-lg sm:h-24 sm:w-24"
               />
               <span className="rms-bolt-pill absolute -right-1.5 -bottom-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full">
                 <Zap className="h-4 w-4 fill-current" />
@@ -198,7 +199,7 @@ function StorefrontPage() {
               </div>
               <h1 className="rms-display mt-1.5 flex items-center gap-2 text-3xl uppercase sm:text-5xl">
                 <span className="rms-gradient-text">RMS SMOKE</span>
-                <Zap className="h-7 w-7 shrink-0 fill-bolt-yellow text-bolt-yellow sm:h-9 sm:w-9" />
+                <Zap className="h-7 w-7 shrink-0 fill-bolt text-bolt sm:h-9 sm:w-9" />
               </h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-medium text-muted-foreground sm:text-sm">
                 <span>Cuiabá • Pods &amp; Destilados</span>
@@ -331,7 +332,7 @@ function StorefrontPage() {
           RMS Smoke • Cuiabá • WhatsApp {RMS_WHATSAPP_DISPLAY} • {RMS_INSTAGRAM}
         </p>
         <p className="mt-1">
-          {RMS_HOURS_TEXT} • Frete combinado diretamente no WhatsApp. Venda proibida para menores
+          {RMS_HOURS_TEXT} • Frete calculado pela distância real da rota no checkout. Venda proibida para menores
           de 18 anos.
         </p>
         <div className="mt-3">
@@ -364,6 +365,17 @@ function StorefrontPage() {
           produto={flavorProduct}
           onClose={() => setFlavorProduct(null)}
           onAdd={(prod, sabor, qty) => addToCart(prod, sabor, qty)}
+        />
+      )}
+
+      {addedProductName && (
+        <PurchaseOptionsDialog
+          productName={addedProductName}
+          onContinue={() => setAddedProductName(null)}
+          onBuyNow={() => {
+            setAddedProductName(null);
+            setCartOpen(true);
+          }}
         />
       )}
 
